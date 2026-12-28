@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Attendance Management System</title>
+<style>
+:root{--ink:#1d2b4f;--ink2:#4f5b75;--paper:#fbfaf6;--rule:#d9d5c7;--present:#2f7d5b;--absent:#b4483a;--warn:#a86b12;--soft:#eceff6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-weight:600;margin:0;letter-spacing:-.01em}
+.hide{display:none!important}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button{font:inherit;font-weight:600;cursor:pointer;background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:6px;padding:8px 15px}
+button:hover{filter:brightness(1.15)}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
+input,select{font:inherit;width:100%;padding:8px 11px;border:1px solid var(--rule);border-radius:6px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--ink);outline-offset:0}
+label{display:block;font-size:13px;color:var(--ink2);margin-bottom:5px}
+.field{margin-bottom:14px}
+.msg{padding:10px 14px;border-radius:6px;font-size:14px;margin-top:14px;border-left:3px solid}
+.msg.ok{background:#e6f1eb;color:#1f5a40;border-color:var(--present)}
+.msg.err{background:#f7e6e3;color:#7d2e22;border-color:var(--absent)}
+.msg.info{background:var(--soft);color:var(--ink);border-color:var(--ink)}
+.note{font-size:13px;color:var(--ink2);margin:8px 0 0}
+.p-ok{color:var(--present)}.p-warn{color:var(--warn)}.p-bad{color:var(--absent)}.p-off{color:var(--ink2)}
+.pct{font-weight:600;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;color:var(--ink2);border:1px solid var(--rule);border-radius:3px;padding:1px 6px;margin-left:6px}
+.num{text-align:right}
+
+/* Sign in */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--ink)}
+.sheet{background:var(--paper);width:100%;max-width:400px;padding:36px 34px;border-radius:4px}
+.sheet h1{font-size:27px;line-height:1.2;margin-bottom:6px}
+.sheet .sub{color:var(--ink2);font-size:14px;margin:0 0 26px}
+#loginForm button{width:100%;padding:11px}
+.demo{border-top:1px solid var(--rule);margin-top:22px;padding-top:14px;font-size:13px;color:var(--ink2)}
+
+/* Shell */
+#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--ink);color:#c9d1e3;padding:28px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{font-family:Georgia,serif;color:#fff;font-size:19px;line-height:1.25;padding:0 10px 22px;margin-bottom:14px;border-bottom:1px solid #34446b}
+.brand small{display:block;font:400 12px/1.4 system-ui,sans-serif;color:#9aa8c7;margin-top:8px}
+aside nav{display:flex;flex-direction:column;gap:2px}
+aside nav button{background:none;border:0;color:#c9d1e3;text-align:left;padding:10px 12px;border-radius:4px;font-weight:500}
+aside nav button:hover{background:#2a3c68}
+aside nav button.on{background:#fff;color:var(--ink);font-weight:600}
+.who{margin-top:auto;padding:0 12px;font-size:13px}
+.who span{color:#9aa8c7;font-size:12px}
+.who b{display:block;color:#fff;font-size:15px;margin-bottom:10px}
+.who button{background:transparent;border-color:#4a5c86;color:#c9d1e3;padding:6px 12px}
+main{padding:36px 44px;min-width:0;max-width:1180px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--ink);padding-bottom:14px;margin-bottom:26px}
+.head h1{font-size:30px}
+.head p{margin:4px 0 0;color:var(--ink2);max-width:60ch}
+.acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+
+/* Dashboard */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:34px}
+.stat{padding:18px 20px 16px}
+.stat+.stat{border-left:1px solid var(--rule)}
+.stat .n{font:600 32px/1.1 Georgia,serif;font-variant-numeric:tabular-nums}
+.stat .l{color:var(--ink2);font-size:13px;margin-top:6px}
+.split{display:grid;grid-template-columns:1.7fr 1fr;gap:44px}
+.panel h2{font-size:18px;margin-bottom:16px}
+.chart{display:flex;gap:6px;height:210px;border-bottom:1px solid var(--ink)}
+.chart>div{flex:1;min-width:0;display:flex;flex-direction:column;text-align:center;font-size:11px;color:var(--ink2)}
+.chart .b{flex:1;display:flex;align-items:flex-end}
+.chart i{display:block;width:100%;background:var(--ink);min-height:3px}
+.chart i.low{background:var(--absent)}
+.chart small{padding-top:6px}
+
+/* Tables, tabs, toolbars */
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--rule);margin-bottom:18px;flex-wrap:wrap}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--ink2);padding:8px 0;font-weight:500}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.toolbar>*{flex:1 1 180px;width:auto;min-width:0}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px}
+.row>div{flex:1 1 180px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--ink2);font-size:13px;padding:10px 12px;border-bottom:1px solid var(--ink);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;gap:6px}
+.seg button{background:transparent;color:var(--ink2);border:1px solid var(--rule);padding:6px 14px;min-width:100px}
+.seg button.p.on{background:var(--present);border-color:var(--present);color:#fff}
+.seg button.a.on{background:var(--absent);border-color:var(--absent);color:#fff}
+
+/* Dialog */
+.modal{position:fixed;inset:0;background:rgba(29,43,79,.45);display:grid;place-items:center;padding:20px;z-index:9}
+.modal form{background:var(--paper);width:100%;max-width:460px;padding:30px;border-radius:4px}
+.modal h2{font-size:24px;margin-bottom:18px}
+
+/* Access control and responsiveness */
+.role-teacher .admin-only{display:none!important}
+@media(max-width:820px){
+#app{grid-template-columns:1fr}
+aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 16px}
+.brand{border:0;margin:0;padding:0;font-size:16px}
+.brand small{display:none}
+aside nav{flex-direction:row;flex-wrap:wrap}
+aside nav button{padding:7px 11px}
+.who{margin:0 0 0 auto;padding:0}
+.who b{display:inline;margin:0 10px 0 4px;font-size:14px}
+.who span{display:none}
+main{padding:22px 18px}
+.split{grid-template-columns:1fr;gap:30px}
+.stat+.stat{border-left:0;border-top:1px solid var(--rule)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{aside,.noprint{display:none!important}#app{display:block}main{padding:0}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <form class="sheet" id="loginForm" autocomplete="on">
+    <h1>Student attendance</h1>
+    <p class="sub">Sign in to record and review attendance.</p>
+    <div class="field"><label for="lu">Username</label><input id="lu" autocomplete="username" required></div>
+    <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
+    <button type="submit">Sign in</button>
+    <div id="loginErr" class="msg err hide">Incorrect username or password. Try again.</div>
+    <div class="demo"><b>Demo accounts</b><br>Administrator: admin / admin123<br>Teacher: teacher / teacher123</div>
+  </form>
+</section>
+
+<div id="app" class="hide">
+  <aside>
+    <div class="brand">Attendance register<small>University of Engineering and Technology, Mardan</small></div>
+    <nav>
+      <button type="button" data-page="dash">Dashboard</button>
+      <button type="button" data-page="mark">Mark attendance</button>
+      <button type="button" data-page="students" class="admin-only">Students</button>
+      <button type="button" data-page="reports">Reports</button>
+    </nav>
+    <div class="who"><span>Signed in as</span><b id="who"></b><button type="button" class="ghost" id="logout">Sign out</button></div>
+  </aside>
+
+  <main>
+    <section id="v-dash" class="view">
+      <header class="head"><div><h1>Dashboard</h1><p id="dashDate"></p></div></header>
+      <div class="stats">
+        <div class="stat"><div class="n" id="sTotal">0</div><div class="l">Active students</div></div>
+        <div class="stat"><div class="n" id="sToday">–</div><div class="l">Today's attendance</div></div>
+        <div class="stat"><div class="n" id="sAvg">–</div><div class="l">Overall attendance</div></div>
+        <div class="stat"><div class="n" id="sRisk">0</div><div class="l" id="sRiskL">Below threshold</div></div>
+      </div>
+      <div class="split">
+        <div class="panel"><h2>Last 10 marked days</h2><div class="chart" id="chart"></div></div>
+        <div class="panel"><h2>Lowest attendance</h2><div id="riskList"></div></div>
+      </div>
+    </section>
+
+    <section id="v-mark" class="view hide">
+      <header class="head">
+        <div><h1>Mark attendance</h1><p>Choose a class and date, then mark each student present or absent.</p></div>
+        <div class="acts noprint" style="margin:0">
+          <button type="button" class="ghost" id="allP">Mark all present</button>
+          <button type="button" id="saveAtt">Save attendance</button>
+        </div>
+      </header>
+      <div class="row">
+        <div><label for="mClass">Class</label><select id="mClass"></select></div>
+        <div><label for="mDate">Attendance date</label><input type="date" id="mDate"></div>
+        <div><span style="display:block;font-size:13px;color:var(--ink2);margin-bottom:5px">Summary</span><div id="mCount" style="padding:8px 0;font-weight:600;font-variant-numeric:tabular-nums"></div></div>
+      </div>
+      <div id="mMsg" class="msg hide"></div>
+      <div class="wrap" style="margin-top:14px">
+        <table><thead><tr><th>Reg. no.</th><th>Name</th><th>Status</th></tr></thead><tbody id="mRows"></tbody></table>
+      </div>
+    </section>
+
+    <section id="v-students" class="view hide">
+      <header class="head">
+        <div><h1>Students</h1><p>Add, update, and deactivate student profiles.</p></div>
+        <div class="acts noprint" style="margin:0"><button type="button" class="admin-only" id="addStu">Add student</button></div>
+      </header>
+      <div class="toolbar">
+        <input id="sSearch" type="search" placeholder="Search by name or registration number">
+        <select id="sClass" aria-label="Filter by class"></select>
+      </div>
+      <div class="wrap">
+        <table>
+          <thead><tr><th>Reg. no.</th><th>Name</th><th>Class</th><th>Section</th><th>Status</th><th></th></tr></thead>
+          <tbody id="sRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="v-reports" class="view hide">
+      <header class="head">
+        <div><h1>Reports</h1><p>Summaries by student, day, and month, plus record search.</p></div>
+        <div class="acts noprint" style="margin:0">
+          <button type="button" class="ghost" id="csv">Export CSV</button>
+          <button type="button" class="ghost" id="prn">Print</button>
+        </div>
+      </header>
+      <div class="tabs noprint">
+        <button type="button" data-k="stu" class="on">By student</button>
+        <button type="button" data-k="day">By day</button>
+        <button type="button" data-k="mon">By month</button>
+        <button type="button" data-k="srch">Search records</button>
+      </div>
+      <div class="toolbar noprint">
+        <select id="rClass" aria-label="Class"></select>
+        <input type="date" id="rFrom" aria-label="From date">
+        <input type="date" id="rTo" aria-label="To date">
+        <input id="rQ" type="search" placeholder="Name or registration number" class="hide">
+      </div>
+      <div class="wrap" id="rOut"></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal hide" id="modal">
+  <form id="stuForm" novalidate>
+    <h2 id="mTitle">Add student</h2>
+    <div class="field"><label for="fReg">Registration number</label><input id="fReg" maxlength="20" autocomplete="off"></div>
+    <p class="note" style="margin:-6px 0 14px">Fixed after creation, because attendance history is linked to it.</p>
+    <div class="field"><label for="fName">Full name</label><input id="fName" maxlength="60"></div>
+    <div class="row">
+      <div><label for="fCls">Class</label><select id="fCls"><option>BS AI</option><option>BS CS</option><option>BS SE</option><option>BS EE</option></select></div>
+      <div><label for="fSec">Section</label><select id="fSec"><option>A</option><option>B</option></select></div>
+    </div>
+    <div class="field"><label for="fAct">Status</label><select id="fAct"><option value="1">Active</option><option value="0">Inactive</option></select></div>
+    <div id="fErr" class="msg err hide"></div>
+    <div class="acts">
+      <button type="button" class="ghost" id="fCancel">Cancel</button>
+      <button type="submit">Save student</button>
+    </div>
+  </form>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const MIN=75; // minimum attendance percentage, set by the institution
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>iso(new Date());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Mirrors the C++ calculation in Section 10 of the proposal: (present / total) x 100, with the same validation.
+const calc=(p,t)=>(t<=0||p<0||p>t)?null:+(p*100/t).toFixed(2);
+const band=p=>p===null?'p-off':p>=MIN?'p-ok':p>=60?'p-warn':'p-bad';
+const pctHTML=p=>`<span class="pct ${band(p)}">${p===null?'—':p+'%'}</span>`;
+const groups=()=>[...new Set(students.map(s=>s.cls+'|'+s.sec))].sort();
+const gName=g=>g.replace('|',' – Section ');
+const inGroup=(s,g)=>!g||s.cls+'|'+s.sec===g;
+
+/* Sample data: 60 students across four programmes and two sections */
+const FN=["Ali","Hamza","Bilal","Usman","Ahmed","Saad","Hassan","Umar","Fahad","Imran","Ayesha","Sana","Fatima","Maryam","Zainab","Noor","Iqra","Hira","Sadia","Rabia","Amna","Saima","Komal","Eman","Laiba","Sidra"];
+const LN=["Khan","Yousafzai","Mohmand","Afridi","Shah","Ahmad","Qureshi","Malik","Iqbal","Raza","Ullah","Jan"];
+const CL=["BS AI","BS CS","BS SE","BS EE"];
+let students=[
+  {reg:"26MDAI071",name:"Zarak Khan",cls:"BS AI",sec:"A",active:true},
+  {reg:"26MDAI064",name:"Musa Yazdan",cls:"BS AI",sec:"A",active:true}
+];
+for(let i=0;i<58;i++){const c=CL[i%4];students.push({reg:"26MD"+c.slice(3)+(100+i),name:FN[i%26]+" "+LN[Math.floor(i/26)],cls:c,sec:(i>>2)%2?"B":"A",active:i!==13&&i!==41})}
+
+/* Sample attendance for the previous 26 working days (Sundays excluded). Keys are "reg|date". */
+const rnd=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
+const days=[];for(let k=1;days.length<26;k++){const d=new Date(Date.now()-k*864e5);if(d.getDay()!==0)days.unshift(d)}
+const att={};
+students.forEach((s,i)=>{const pr=.7+.27*rnd(i,99);days.forEach((d,j)=>att[s.reg+'|'+iso(d)]=rnd(i,j)<pr?'P':'A')});
+
+const stat=(list,dates)=>{let p=0,t=0;list.forEach(s=>dates.forEach(d=>{const v=att[s.reg+'|'+d];if(v){t++;if(v==='P')p++}}));return{p,t,pct:calc(p,t)}};
+const allDates=()=>[...new Set(Object.keys(att).map(k=>k.split('|')[1]))].sort();
+
+/* Sign in and sign out */
+const USERS=[{u:"admin",p:"admin123",r:"Administrator"},{u:"teacher",p:"teacher123",r:"Teacher"}];
+$("#loginForm").onsubmit=e=>{
+  e.preventDefault();
+  const f=USERS.find(x=>x.u===$("#lu").value.trim()&&x.p===$("#lp").value);
+  $("#loginErr").classList.toggle("hide",!!f);
+  if(!f)return;
+  $("#login").classList.add("hide");$("#app").classList.remove("hide");
+  $("#who").textContent=f.r;
+  document.body.classList.toggle("role-teacher",f.r==="Teacher");
+  show("dash");
+};
+$("#logout").onclick=()=>{$("#app").classList.add("hide");$("#login").classList.remove("hide");$("#lp").value="";$("#loginErr").classList.add("hide")};
+
+/* Navigation */
+function show(p){
+  $$(".view").forEach(v=>v.classList.toggle("hide",v.id!=="v-"+p));
+  $$("aside nav button").forEach(b=>b.classList.toggle("on",b.dataset.page===p));
+  ({dash:renderDash,mark:renderMark,students:renderStudents,reports:renderReports})[p]();
+}
+$$("aside nav button").forEach(b=>b.onclick=()=>show(b.dataset.page));
+
+/* Fill class pickers, keeping the current choice when possible */
+function fillGroups(sel,all){
+  const cur=sel.value;
+  sel.innerHTML=(all?'<option value="">All classes</option>':'')+groups().map(g=>`<option value="${esc(g)}">${esc(gName(g))}</option>`).join('');
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;
+}
+
+/* Dashboard */
+function renderDash(){
+  const act=students.filter(s=>s.active),dates=allDates();
+  $("#dashDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const tod=stat(act,[today()]),all=stat(act,dates);
+  const ranked=act.map(s=>({s,pct:stat([s],dates).pct})).filter(x=>x.pct!==null).sort((a,b)=>a.pct-b.pct);
+  $("#sTotal").textContent=act.length;
+  $("#sToday").textContent=tod.t?tod.pct+"%":"Not marked";
+  $("#sAvg").textContent=all.pct===null?"—":all.pct+"%";
+  $("#sRisk").textContent=ranked.filter(x=>x.pct<MIN).length;
+  $("#sRiskL").textContent=`Below ${MIN}%`;
+  $("#riskList").innerHTML=ranked.slice(0,6).map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)"><span>${esc(x.s.name)}<br><small style="color:var(--ink2)">${esc(x.s.reg)}, ${esc(gName(x.s.cls+"|"+x.s.sec))}</small></span>${pctHTML(x.pct)}</div>`).join("")||'<p style="color:var(--ink2)">No attendance recorded yet.</p>';
+  $("#chart").innerHTML=dates.slice(-10).map(d=>{const p=stat(act,[d]).pct||0;return `<div title="${d}: ${p}%"><span class="b"><i class="${p<MIN?"low":""}" style="height:${p}%"></i></span><small>${d.slice(5)}</small></div>`}).join("")||'<p style="color:var(--ink2)">No data yet.</p>';
+}
+
+/* Mark attendance */
+function renderMark(){
+  const d=$("#mDate");d.max=today();if(!d.value)d.value=today();
+  fillGroups($("#mClass"),false);
+  drawMarkRows();
+}
+function drawMarkRows(){
+  const g=$("#mClass").value,d=$("#mDate").value,list=students.filter(s=>s.active&&inGroup(s,g));
+  $("#mRows").innerHTML=list.map(s=>{const v=att[s.reg+"|"+d];return `<tr><td>${esc(s.reg)}</td><td>${esc(s.name)}</td><td><div class="seg" data-reg="${esc(s.reg)}"><button type="button" class="p${v==="P"?" on":""}" data-v="P">Present</button><button type="button" class="a${v==="A"?" on":""}" data-v="A">Absent</button></div></td></tr>`}).join("")||'<tr><td colspan="3" style="color:var(--ink2)">No active students in this class.</td></tr>';
+  const ex=list.filter(s=>att[s.reg+"|"+d]).length,m=$("#mMsg");
+  m.className=ex?"msg info":"msg hide";
+  m.textContent=ex?`${ex} of ${list.length} students already have an entry for this date. Saving updates those entries and creates no duplicates.`:"";
+  updCount();
+}
+function updCount(){
+  const tot=$$("#mRows .seg").length,on=$$("#mRows .seg .on").length,p=$$('#mRows .seg button.on[data-v="P"]').length;
+  $("#mCount").textContent=tot?`${p} present, ${on-p} absent, ${tot-on} unmarked`:"";
+}
+$("#mClass").onchange=$("#mDate").onchange=drawMarkRows;
+$("#mRows").onclick=e=>{const b=e.target.closest("button[data-v]");if(!b)return;b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));updCount()};
+$("#allP").onclick=()=>{$$("#mRows .seg").forEach(seg=>seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v==="P")));updCount()};
+$("#saveAtt").onclick=()=>{
+  const g=$("#mClass").value,d=$("#mDate").value,m=$("#mMsg");
+  const say=(t,ok)=>{m.className="msg "+(ok?"ok":"err");m.textContent=t};
+  const rows=$$("#mRows .seg");
+  if(!g)return say("Choose a class first.",0);
+  if(!d)return say("Choose an attendance date.",0);
+  if(d>today())return say("Attendance cannot be recorded for a future date.",0);
+  if(!rows.length)return say("This class has no active students.",0);
+  const open=rows.filter(s=>!s.querySelector(".on")).length;
+  if(open)return say(`${open} student${open>1?"s are":" is"} not marked yet. Mark everyone, then save.`,0);
+  let upd=0;
+  rows.forEach(seg=>{const k=seg.dataset.reg+"|"+d;if(att[k])upd++;att[k]=seg.querySelector(".on").dataset.v});
+  say(`Attendance saved for ${rows.length} students on ${d}.`+(upd?` ${upd} existing ${upd>1?"entries were":"entry was"} updated.`:""),1);
+};
+
+/* Students (administrator only) */
+function renderStudents(){
+  fillGroups($("#sClass"),true);
+  const q=$("#sSearch").value.trim().toLowerCase(),g=$("#sClass").value;
+  const list=students.filter(s=>inGroup(s,g)&&(!q||(s.name+" "+s.reg).toLowerCase().includes(q)));
+  $("#sRows").innerHTML=list.map(s=>`<tr><td>${esc(s.reg)}</td><td>${esc(s.name)}</td><td>${esc(s.cls)}</td><td>${esc(s.sec)}</td><td>${s.active?"Active":'<span class="tag">Inactive</span>'}</td><td style="text-align:right;white-space:nowrap"><button type="button" class="ghost" data-e="${esc(s.reg)}">Edit</button> <button type="button" class="ghost" data-t="${esc(s.reg)}">${s.active?"Deactivate":"Activate"}</button></td></tr>`).join("")||'<tr><td colspan="6" style="color:var(--ink2)">No students match your search.</td></tr>';
+}
+$("#sSearch").oninput=$("#sClass").onchange=renderStudents;
+$("#sRows").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.e)return openForm(b.dataset.e);
+  const s=students.find(x=>x.reg===b.dataset.t);s.active=!s.active;renderStudents();
+};
+$("#addStu").onclick=()=>openForm();
+
+let editing=null;
+const closeForm=()=>$("#modal").classList.add("hide");
+function openForm(reg){
+  editing=reg||null;
+  const s=students.find(x=>x.reg===reg)||{reg:"",name:"",cls:"BS AI",sec:"A",active:true};
+  $("#mTitle").textContent=reg?"Edit student":"Add student";
+  $("#fReg").value=s.reg;$("#fReg").readOnly=!!reg;
+  $("#fName").value=s.name;$("#fCls").value=s.cls;$("#fSec").value=s.sec;$("#fAct").value=s.active?"1":"0";
+  $("#fErr").classList.add("hide");
+  $("#modal").classList.remove("hide");
+  $(reg?"#fName":"#fReg").focus();
+}
+$("#fCancel").onclick=closeForm;
+document.onkeydown=e=>{if(e.key==="Escape")closeForm()};
+$("#stuForm").onsubmit=e=>{
+  e.preventDefault();
+  const err=t=>{$("#fErr").textContent=t;$("#fErr").classList.remove("hide")};
+  const reg=editing||$("#fReg").value.trim().toUpperCase(),name=$("#fName").value.trim().replace(/\s+/g," ");
+  if(!/^[A-Z0-9]{4,20}$/.test(reg))return err("Registration number must be 4 to 20 letters or digits. It cannot be blank.");
+  if(!name)return err("Student name cannot be blank.");
+  if(!editing&&students.some(s=>s.reg===reg))return err("A student with this registration number already exists.");
+  const rec={reg,name,cls:$("#fCls").value,sec:$("#fSec").value,active:$("#fAct").value==="1"};
+  if(editing)Object.assign(students.find(s=>s.reg===editing),rec);else students.push(rec);
+  closeForm();renderStudents();
+};
+
+/* Reports */
+let tab="stu";
+$$(".tabs button").forEach(b=>b.onclick=()=>{$$(".tabs button").forEach(x=>x.classList.toggle("on",x===b));tab=b.dataset.k;renderReports()});
+function renderReports(){
+  fillGroups($("#rClass"),true);
+  if(!$("#rFrom").value){$("#rFrom").value=iso(new Date(Date.now()-27*864e5));$("#rTo").value=today()}
+  $("#rQ").classList.toggle("hide",tab!=="srch");
+  const g=$("#rClass").value,f=$("#rFrom").value,t=$("#rTo").value,q=$("#rQ").value.trim().toLowerCase();
+  const S={};students.forEach(s=>S[s.reg]=s);
+  const recs=Object.keys(att).map(k=>{const[reg,d]=k.split("|");return{reg,d,v:att[k]}}).filter(r=>S[r.reg]&&inGroup(S[r.reg],g)&&r.d>=f&&r.d<=t);
+
+  if(tab==="srch"){
+    const list=recs.filter(r=>!q||(S[r.reg].name+" "+r.reg).toLowerCase().includes(q)).sort((a,b)=>b.d.localeCompare(a.d)||a.reg.localeCompare(b.reg));
+    $("#rOut").innerHTML=`<table><thead><tr><th>Date</th><th>Reg. no.</th><th>Name</th><th>Class</th><th>Status</th></tr></thead><tbody>${list.slice(0,300).map(r=>`<tr><td>${r.d}</td><td>${esc(r.reg)}</td><td>${esc(S[r.reg].name)}</td><td>${esc(gName(S[r.reg].cls+"|"+S[r.reg].sec))}</td><td class="${r.v==="P"?"p-ok":"p-bad"}">${r.v==="P"?"Present":"Absent"}</td></tr>`).join("")||'<tr><td colspan="5" style="color:var(--ink2)">No matching records in this range.</td></tr>'}</tbody></table><p class="note">${list.length?`Showing ${Math.min(list.length,300)} of ${list.length} records.`:""}</p>`;
+    return;
+  }
+
+  const key=tab==="stu"?r=>r.reg:tab==="day"?r=>r.d:r=>r.d.slice(0,7);
+  const agg={};recs.forEach(r=>{const k=key(r),a=agg[k]||(agg[k]={p:0,t:0});a.t++;if(r.v==="P")a.p++});
+  const nums=a=>`<td class="num">${a.p}</td><td class="num">${a.t-a.p}</td><td class="num">${a.t}</td><td class="num">${pctHTML(calc(a.p,a.t))}</td>`;
+  const numH='<th class="num">Present</th><th class="num">Absent</th><th class="num">Total</th><th class="num">Attendance</th>';
+  let head,rows;
+  if(tab==="stu"){
+    head=`<th>Reg. no.</th><th>Name</th><th>Class</th>${numH}`;
+    rows=students.filter(s=>inGroup(s,g)).map(s=>`<tr><td>${esc(s.reg)}</td><td>${esc(s.name)}${s.active?"":' <span class="tag">Inactive</span>'}</td><td>${esc(gName(s.cls+"|"+s.sec))}</td>${nums(agg[s.reg]||{p:0,t:0})}</tr>`).join("");
+  }else{
+    head=`<th>${tab==="day"?"Date":"Month"}</th>${numH}`;
+    rows=Object.keys(agg).sort().reverse().map(k=>`<tr><td>${k}</td>${nums(agg[k])}</tr>`).join("");
+  }
+  $("#rOut").innerHTML=`<table><thead><tr>${head}</tr></thead><tbody>${rows||'<tr><td colspan="7" style="color:var(--ink2)">No records in this range.</td></tr>'}</tbody></table>`;
+}
+$("#rClass").onchange=$("#rFrom").onchange=$("#rTo").onchange=$("#rQ").oninput=renderReports;
+$("#csv").onclick=()=>{
+  const t=$("#rOut table");if(!t)return;
+  const csv=[...t.rows].map(r=>[...r.cells].map(c=>`"${c.textContent.trim().replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download=`attendance-${tab}-${$("#rFrom").value}-to-${$("#rTo").value}.csv`;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$("#prn").onclick=()=>print();
+
+$("#lu").focus();
+</script>
+</body>
+</html>
